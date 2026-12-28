@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Payments.Api.Modules.Payments.Contracts;
@@ -24,7 +25,7 @@ public sealed class PaymentsFactory : WebApplicationFactory<Program>
         builder.UseSetting("Workers:Enabled", "false");
         builder.ConfigureServices(services =>
         {
-            services.RemoveAll<DbContextOptions<PaymentsDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<PaymentsDbContext>>();
             _connection.Open();
             services.AddDbContext<PaymentsDbContext>(o => o.UseSqlite(_connection));
             using var sp = services.BuildServiceProvider();

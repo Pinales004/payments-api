@@ -83,10 +83,18 @@ tests/
 Con Docker (API + SQL Server + RabbitMQ):
 
 ```bash
-docker compose up --build
+docker compose up -d --build
 # API en http://localhost:8080/health
 # RabbitMQ management en http://localhost:15672 (guest/guest)
 ```
+
+Abre [Swagger UI](http://localhost:8080/swagger/) para explorar la API o consulta el
+[documento OpenAPI](http://localhost:8080/swagger/v1/swagger.json). En **POST /payments**,
+pulsa **Try it out** y completa `Idempotency-Key`, el importe y la moneda.
+`X-Merchant-Id` es opcional.
+
+Swagger se habilita en desarrollo y en Docker Compose. Para habilitarlo en otro
+despliegue, configura `Swagger__Enabled=true`.
 
 Crear un pago:
 

@@ -1,4 +1,3 @@
-using Microsoft.OpenApi;
 using Microsoft.EntityFrameworkCore;
 using Payments.Api.Modules.Payments.Features.CreatePayment;
 using Payments.Api.Modules.Payments.Features.GetPayment;
@@ -11,7 +10,11 @@ using Payments.Api.Shared.Outbox;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new() { Title = "Payments API", Version = "v1" }));
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new() { Title = "Payments API", Version = "v1" });
+    options.OperationFilter<CreatePaymentSwaggerFilter>();
+});
 
 builder.Services.AddDbContext<PaymentsDbContext>(o =>
     o.UseSqlServer(builder.Configuration.GetConnectionString("Payments")));
@@ -36,7 +39,7 @@ if (builder.Configuration.GetValue("Workers:Enabled", true))
 }
 
 var app = builder.Build();
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI();

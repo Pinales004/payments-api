@@ -2,10 +2,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using Payments.Api.Modules.Payments.Contracts;
 using Payments.Api.Modules.Payments.Domain;
 using Payments.Api.Modules.Payments.Infrastructure;
 using Payments.Api.Shared.Outbox;
+using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace Payments.Api.Modules.Payments.Features.CreatePayment;
 
@@ -73,18 +75,50 @@ public sealed class CreatePaymentHandler(PaymentsDbContext db)
 
 public static class CreatePaymentEndpoint
 {
+    internal const string Name = "CreatePayment";
+    internal const string IdempotencyHeader = "Idempotency-Key";
+    internal const string MerchantHeader = "X-Merchant-Id";
+
     public static void Map(WebApplication app) => app.MapPost("/payments", async (
         HttpRequest http, CreatePaymentRequest req, CreatePaymentHandler handler, CancellationToken ct) =>
     {
-        var key = http.Headers["Idempotency-Key"].FirstOrDefault();
+        var key = http.Headers[IdempotencyHeader].FirstOrDefault();
         if (CreatePaymentValidator.Validate(req, key) is { } error)
             return Results.Problem(error, statusCode: StatusCodes.Status400BadRequest);
-        var merchantId = http.Headers["X-Merchant-Id"].FirstOrDefault() ?? "demo-merchant";
+        var merchantId = http.Headers[MerchantHeader].FirstOrDefault() ?? "demo-merchant";
         var (response, created, conflict) = await handler.HandleAsync(merchantId, key!, req, ct);
         if (conflict)
             return Results.Problem("La Idempotency-Key ya se usó con otro payload.", statusCode: StatusCodes.Status409Conflict);
         return created
             ? Results.Created($"/payments/{response.Id}", response)
             : Results.Ok(response);
-    }).WithTags("Payments");
+    }).WithName(Name).WithTags("Payments");
+}
+
+internal sealed class CreatePaymentSwaggerFilter : IOperationFilter
+{
+    public void Apply(OpenApiOperation operation, OperationFilterContext context)
+    {
+        var endpointName = context.ApiDescription.ActionDescriptor.EndpointMetadata
+            .OfType<IEndpointNameMetadata>().FirstOrDefault()?.EndpointName;
+        if (endpointName != CreatePaymentEndpoint.Name)
+            return;
+
+        operation.Parameters ??= [];
+        operation.Parameters.Add(new OpenApiParameter
+        {
+            Name = CreatePaymentEndpoint.IdempotencyHeader,
+            In = ParameterLocation.Header,
+            Required = true,
+            Description = "Clave única para reintentar el mismo pago sin duplicarlo.",
+            Schema = new OpenApiSchema { Type = JsonSchemaType.String }
+        });
+        operation.Parameters.Add(new OpenApiParameter
+        {
+            Name = CreatePaymentEndpoint.MerchantHeader,
+            In = ParameterLocation.Header,
+            Description = "Identificador del comercio. Si se omite, se usa demo-merchant.",
+            Schema = new OpenApiSchema { Type = JsonSchemaType.String }
+        });
+    }
 }
