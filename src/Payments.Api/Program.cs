@@ -1,3 +1,4 @@
+using Microsoft.OpenApi.Models;
 using Microsoft.EntityFrameworkCore;
 using Payments.Api.Modules.Payments.Features.CreatePayment;
 using Payments.Api.Modules.Payments.Features.GetPayment;
@@ -9,6 +10,8 @@ using Payments.Api.Shared.Messaging;
 using Payments.Api.Shared.Outbox;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new() { Title = "Payments API", Version = "v1" }));
 
 builder.Services.AddDbContext<PaymentsDbContext>(o =>
     o.UseSqlServer(builder.Configuration.GetConnectionString("Payments")));
@@ -33,6 +36,11 @@ if (builder.Configuration.GetValue("Workers:Enabled", true))
 }
 
 var app = builder.Build();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 app.UseExceptionHandler(err => err.Run(async ctx =>
     await Results.Problem("Error interno.", statusCode: StatusCodes.Status500InternalServerError).ExecuteAsync(ctx)));
 
