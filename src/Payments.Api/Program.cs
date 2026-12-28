@@ -1,4 +1,4 @@
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Microsoft.EntityFrameworkCore;
 using Payments.Api.Modules.Payments.Features.CreatePayment;
 using Payments.Api.Modules.Payments.Features.GetPayment;
