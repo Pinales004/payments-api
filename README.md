@@ -120,17 +120,11 @@ Migraciones: `dotnet ef migrations add Initial --project src/Payments.Api` y
 
 Tests: `dotnet test`
 
-## Estado y roadmap (4 semanas)
+## Estado
 
-- [x] Semana 1: base modular/vertical slice, dominio con máquina de estados, crear/consultar
-      pago idempotente, outbox/inbox, consumidor de proceso, webhook firmado con reintentos,
-      Docker Compose y tests.
-- [ ] Semana 2: endurecer el flujo (validaciones, ProblemDetails, logs estructurados,
-      health checks de SQL/RabbitMQ).
-- [ ] Semana 3: pruebas de integración con SQL Server + RabbitMQ reales (Testcontainers),
-      casos borde de concurrencia e idempotencia bajo carga.
-- [ ] Semana 4: README con diagramas, demo grabada, CI en GitHub Actions y publicación
-      en el portafolio.
+En desarrollo. Implementado: base modular/vertical slice, dominio con máquina de
+estados, crear/consultar pago idempotente, outbox/inbox, consumidor de proceso,
+webhook firmado con reintentos, Docker Compose y tests. Proveedor de pagos simulado.
 
 Variante Azure: RabbitMQ se puede sustituir por Azure Service Bus manteniendo el mismo
 patrón de reintentos/DLQ; el puerto es `IEventPublisher` y el consumidor base.
